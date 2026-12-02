@@ -4,6 +4,16 @@ A native [Wox](https://github.com/Wox-launcher/Wox) v2 plugin for **Zen Browser*
 
 Built for users migrating from Arc to Zen Browser who want fast, keyboard-first navigation across Spaces, Essentials, Pinned Tabs, Folders, Open Tabs, Bookmarks, and History.
 
+## Screenshots
+
+| Overview | Spaces & Tab Preview |
+| --- | --- |
+| ![Overview](./screenshots/overview.png) | ![Spaces](./screenshots/spaces.png) |
+
+| Pinned & History | Quick Search |
+| --- | --- |
+| ![Pinned](./screenshots/pinned.png) | ![Search](./screenshots/search.png) |
+
 ## Features
 
 - **Zen Spaces (`zen space` / `zen s`)**: Lists all Spaces with live theme-gradient badges (or custom emojis), active indicator, tab list previews, and native switching via `zen --space <uuid>`.
