@@ -13,7 +13,7 @@ Built for users migrating from Arc to Zen Browser who want fast, keyboard-first 
 - **Quick Actions (`zen new`, `zen search`)**: New Tab, New Window, Private Window, Blank Window, Preferences, Direct URL launch, and Default Engine search (auto-detected from `search.json.mozlz4`, opening in a new tab inside your existing Zen window).
 - **Refinement Filter Chips**: Press `Cmd+Shift+T` / `Ctrl+Shift+T` to filter by Type, or `Cmd+Shift+S` / `Ctrl+Shift+S` to filter by Space inside `zen`.
 - **Rich Actions**: Open in Space (`Enter`), Open in Background (`Cmd/Ctrl+Enter`), Open in Private Window (`Cmd/Ctrl+Shift+P`), Open in New Window (`Cmd/Ctrl+Shift+N`), Copy URL (`Cmd/Ctrl+C`), Copy Markdown Link (`Cmd/Ctrl+Shift+C`).
-- **Bilingual**: Full `en_US` and `zh_CN` UI & settings.
+- **Native i18n (All 7 Wox Languages)**: Automatically follows Wox's selected language (`en_US`, `zh_CN`, `ja_JP`, `ko_KR`, `ru_RU`, `pt_BR`, `es_ES`) via `lang/*.json` and Wox native `i18n:` keys — switching languages in Wox takes effect immediately without restarting.
 
 ## Installation
 

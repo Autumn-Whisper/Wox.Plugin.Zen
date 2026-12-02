@@ -10,6 +10,8 @@ const mockCtx: Context = {
   Exists: () => false
 }
 
+let mockLang = "zh_CN"
+
 function createMockApi(): PublicAPI {
   return {
     GetSetting: async (_ctx: Context, key: string) => {
@@ -18,7 +20,10 @@ function createMockApi(): PublicAPI {
       if (key === "maxHistoryItems") return "200"
       return ""
     },
-    GetTranslation: async () => "搜索 Zen 浏览器",
+    GetTranslation: async (_ctx: Context, key: string) => {
+      if (key === "i18n:_lang_code" || key === "_lang_code") return mockLang
+      return key
+    },
     GetCacheFolder: async () => "",
     OnSettingChanged: async () => {},
     Log: async () => {}
@@ -78,5 +83,12 @@ describe("live Zen profile integration", () => {
 
     const searchRes = (await plugin.query(mockCtx, makeQuery({ Command: "search", Search: "zen browser" }))) as QueryResponse
     expect(searchRes.Results.length).toBeGreaterThan(0)
+    expect(searchRes.Results[0].Title).toContain("在 Zen 中搜索")
+
+    // Verify dynamic language switching without re-init
+    mockLang = "ja_JP"
+    const jaSearchRes = (await plugin.query(mockCtx, makeQuery({ Command: "search", Search: "zen browser" }))) as QueryResponse
+    expect(jaSearchRes.Results[0].Title).toContain("Zen で")
+    mockLang = "zh_CN"
   })
 })

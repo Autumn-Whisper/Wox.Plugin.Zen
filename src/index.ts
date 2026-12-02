@@ -12,6 +12,7 @@ import type {
   WoxPreview,
   WoxPreviewListData
 } from "@wox-launcher/wox-plugin"
+import { formatRelativeTime, formatTabsCount, i18nKey, syncActiveLanguage, t } from "./i18n"
 import { ACTION_ICONS, buildFolderIcon, buildSpaceIcon, faviconToWoxImage, ZEN_APP_ICON } from "./icons"
 import {
   openBlankWindowInZen,
@@ -40,204 +41,22 @@ import {
 
 let api: PublicAPI | undefined
 let settings: ZenPluginSettings = { ...DEFAULT_SETTINGS }
-let isZh = false
 const store = new ZenDataStore()
 
 const isMac = process.platform === "darwin"
 const MOD = isMac ? "Cmd" : "Ctrl"
 
-interface UILabels {
-  openInZen: string
-  openInSpace: (name: string) => string
-  openInBackground: string
-  openInPrivate: string
-  openInNewWindow: string
-  copyUrl: string
-  copyMarkdown: string
-  copiedUrl: string
-  copiedMarkdown: string
-  switchSpace: string
-  newTabInSpace: string
-  browseSpaceTabs: string
-  browseFolderTabs: string
-  openAllInFolder: (count: number) => string
-  activeBadge: string
-  essentialBadge: string
-  pinnedBadge: string
-  openTabBadge: string
-  folderBadge: string
-  bookmarkBadge: string
-  historyBadge: string
-  tabsCount: (n: number) => string
-  visitsCount: (n: number) => string
-  quickNewTab: string
-  quickNewTabSub: string
-  quickNewWindow: string
-  quickNewWindowSub: string
-  quickPrivateWindow: string
-  quickPrivateWindowSub: string
-  quickBlankWindow: string
-  quickBlankWindowSub: string
-  quickPreferences: string
-  quickPreferencesSub: string
-  quickSearchTitle: (q: string) => string
-  quickSearchSub: string
-  quickOpenUrlTitle: (url: string) => string
-  quickOpenUrlSub: string
-  groupQuickActions: string
-  groupSpaces: string
-  groupEssentialsPinned: string
-  groupOpenTabs: string
-  groupBookmarks: string
-  groupHistory: string
-  filterType: string
-  filterSpace: string
-  filterAll: string
-  filterAllSpaces: string
-  noProfileTitle: string
-  noProfileSub: string
-  emptySpaceSubtitle: string
-  spaceTabPreviewEmpty: string
-}
-
-const EN_LABELS: UILabels = {
-  openInZen: "Open in Zen",
-  openInSpace: (name) => `Open in Space "${name}"`,
-  openInBackground: "Open in Background Tab",
-  openInPrivate: "Open in Private Window",
-  openInNewWindow: "Open in New Window",
-  copyUrl: "Copy URL",
-  copyMarkdown: "Copy Markdown Link",
-  copiedUrl: "URL copied to clipboard",
-  copiedMarkdown: "Markdown link copied",
-  switchSpace: "Switch to Space",
-  newTabInSpace: "New Tab in Space",
-  browseSpaceTabs: "Browse Tabs in Wox",
-  browseFolderTabs: "Browse Folder Tabs in Wox",
-  openAllInFolder: (count) => `Open All ${count} Tabs in Folder`,
-  activeBadge: "Active",
-  essentialBadge: "Essential",
-  pinnedBadge: "Pinned",
-  openTabBadge: "Open Tab",
-  folderBadge: "Folder",
-  bookmarkBadge: "Bookmark",
-  historyBadge: "History",
-  tabsCount: (n) => `${n} ${n === 1 ? "tab" : "tabs"}`,
-  visitsCount: (n) => `${n} visits`,
-  quickNewTab: "New Tab in Zen",
-  quickNewTabSub: "Open a new tab in Zen Browser",
-  quickNewWindow: "New Zen Window",
-  quickNewWindowSub: "Open a new Zen Browser window",
-  quickPrivateWindow: "New Private Window",
-  quickPrivateWindowSub: "Open a private browsing window in Zen",
-  quickBlankWindow: "New Blank Window",
-  quickBlankWindowSub: "Open a minimal blank window in Zen",
-  quickPreferences: "Zen Browser Settings",
-  quickPreferencesSub: "Open Zen Browser preferences",
-  quickSearchTitle: (q) => `Search "${q}" in Zen`,
-  quickSearchSub: "Search using Zen Browser's default search engine",
-  quickOpenUrlTitle: (url) => `Open ${url}`,
-  quickOpenUrlSub: "Open URL directly in Zen Browser",
-  groupQuickActions: "Quick Actions",
-  groupSpaces: "Spaces",
-  groupEssentialsPinned: "Essentials & Pinned",
-  groupOpenTabs: "Open Tabs",
-  groupBookmarks: "Bookmarks",
-  groupHistory: "History",
-  filterType: "Type",
-  filterSpace: "Space",
-  filterAll: "All",
-  filterAllSpaces: "All Spaces",
-  noProfileTitle: "Zen Browser profile not found",
-  noProfileSub: "Install Zen Browser or configure a custom profile path in plugin settings",
-  emptySpaceSubtitle: "Zen Space",
-  spaceTabPreviewEmpty: "No tabs in this Space yet"
-}
-
-const ZH_LABELS: UILabels = {
-  openInZen: "在 Zen 中打开",
-  openInSpace: (name) => `在「${name}」Space 中打开`,
-  openInBackground: "在后台标签页打开",
-  openInPrivate: "在隐私窗口中打开",
-  openInNewWindow: "在新窗口中打开",
-  copyUrl: "复制链接",
-  copyMarkdown: "复制 Markdown 链接",
-  copiedUrl: "已复制链接",
-  copiedMarkdown: "已复制 Markdown 链接",
-  switchSpace: "切换到此 Space",
-  newTabInSpace: "在此 Space 新建标签页",
-  browseSpaceTabs: "在 Wox 中浏览此 Space 标签页",
-  browseFolderTabs: "在 Wox 中浏览此文件夹标签页",
-  openAllInFolder: (count) => `在 Zen 中打开文件夹全部 ${count} 个标签`,
-  activeBadge: "当前",
-  essentialBadge: "Essential",
-  pinnedBadge: "固定",
-  openTabBadge: "打开中",
-  folderBadge: "文件夹",
-  bookmarkBadge: "书签",
-  historyBadge: "历史",
-  tabsCount: (n) => `${n} 个标签`,
-  visitsCount: (n) => `访问 ${n} 次`,
-  quickNewTab: "新建标签页",
-  quickNewTabSub: "在 Zen Browser 中打开一个新标签页",
-  quickNewWindow: "新建 Zen 窗口",
-  quickNewWindowSub: "打开一个新的 Zen Browser 窗口",
-  quickPrivateWindow: "新建隐私窗口",
-  quickPrivateWindowSub: "在 Zen 中打开无痕 / 隐私浏览窗口",
-  quickBlankWindow: "新建空白窗口",
-  quickBlankWindowSub: "打开极简空白窗口",
-  quickPreferences: "打开 Zen 设置",
-  quickPreferencesSub: "打开 Zen Browser 偏好设置页",
-  quickSearchTitle: (q) => `在 Zen 中搜索「${q}」`,
-  quickSearchSub: "使用 Zen 默认搜索引擎直接搜索",
-  quickOpenUrlTitle: (url) => `在 Zen 中访问 ${url}`,
-  quickOpenUrlSub: "直接打开该网址",
-  groupQuickActions: "快捷操作",
-  groupSpaces: "Spaces 工作区",
-  groupEssentialsPinned: "Essentials & 固定标签",
-  groupOpenTabs: "打开的标签页",
-  groupBookmarks: "书签",
-  groupHistory: "历史记录",
-  filterType: "分类",
-  filterSpace: "Space",
-  filterAll: "全部",
-  filterAllSpaces: "全部 Space",
-  noProfileTitle: "未找到 Zen Browser 配置目录",
-  noProfileSub: "请确认已安装 Zen Browser，或在插件设置中手动指定 Profile 目录",
-  emptySpaceSubtitle: "Zen Space 工作区",
-  spaceTabPreviewEmpty: "该 Space 暂无标签页"
-}
-
-function getLabels(): UILabels {
-  return isZh ? ZH_LABELS : EN_LABELS
-}
-
-function formatRelativeTime(timestampMs: number): string {
-  if (!timestampMs || timestampMs <= 0) {
-    return ""
-  }
-  const diffSec = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000))
-  if (diffSec < 60) return isZh ? "刚刚" : "just now"
-  const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return isZh ? `${diffMin} 分钟前` : `${diffMin}m ago`
-  const diffHour = Math.floor(diffMin / 60)
-  if (diffHour < 24) return isZh ? `${diffHour} 小时前` : `${diffHour}h ago`
-  const diffDay = Math.floor(diffHour / 24)
-  if (diffDay < 30) return isZh ? `${diffDay} 天前` : `${diffDay}d ago`
-  return new Date(timestampMs).toLocaleDateString()
-}
-
 function shortenUrl(url: string): string {
   return url.replace(/^https?:\/\//i, "").replace(/^www\./i, "")
 }
 
-async function copyText(ctx: Context, text: string, toastMessage: string): Promise<void> {
+async function copyText(ctx: Context, text: string, toastMessageKey: "toast_copied_url" | "toast_copied_markdown"): Promise<void> {
   if (!api) return
   await api.Copy(ctx, { type: "text", text })
   try {
-    await api.ShowToastMsg(ctx, { Message: toastMessage, Title: "Zen Browser" })
+    await api.ShowToastMsg(ctx, { Message: i18nKey(toastMessageKey), Title: i18nKey("plugin_name") })
   } catch {
-    await api.Notify(ctx, toastMessage)
+    await api.Notify(ctx, t(toastMessageKey))
   }
 }
 
@@ -252,8 +71,8 @@ async function safeExecute(ctx: Context, fn: () => Promise<void>): Promise<void>
 }
 
 function buildUrlActions(title: string, url: string, spaceUuid?: string, spaceName?: string): ResultAction[] {
-  const L = getLabels()
-  const primaryName = spaceUuid && spaceName ? L.openInSpace(spaceName) : L.openInZen
+  const primaryName =
+    spaceUuid && spaceName ? t("action_open_in_space", { space: spaceName }) : i18nKey("action_open_in_zen")
 
   return [
     {
@@ -265,7 +84,7 @@ function buildUrlActions(title: string, url: string, spaceUuid?: string, spaceNa
       }
     },
     {
-      Name: L.openInBackground,
+      Name: i18nKey("action_open_in_background"),
       Hotkey: `${MOD}+Enter`,
       Icon: ACTION_ICONS.newTab,
       Action: async (ctx) => {
@@ -273,7 +92,7 @@ function buildUrlActions(title: string, url: string, spaceUuid?: string, spaceNa
       }
     },
     {
-      Name: L.openInPrivate,
+      Name: i18nKey("action_open_in_private"),
       Hotkey: `${MOD}+Shift+P`,
       Icon: ACTION_ICONS.privateWindow,
       Action: async (ctx) => {
@@ -281,7 +100,7 @@ function buildUrlActions(title: string, url: string, spaceUuid?: string, spaceNa
       }
     },
     {
-      Name: L.openInNewWindow,
+      Name: i18nKey("action_open_in_new_window"),
       Hotkey: `${MOD}+Shift+N`,
       Icon: ACTION_ICONS.newWindow,
       Action: async (ctx) => {
@@ -289,20 +108,20 @@ function buildUrlActions(title: string, url: string, spaceUuid?: string, spaceNa
       }
     },
     {
-      Name: L.copyUrl,
+      Name: i18nKey("action_copy_url"),
       Hotkey: `${MOD}+C`,
       Icon: { ImageType: "emoji", ImageData: "📋" },
       Action: async (ctx) => {
-        await copyText(ctx, url, L.copiedUrl)
+        await copyText(ctx, url, "toast_copied_url")
       }
     },
     {
-      Name: L.copyMarkdown,
+      Name: i18nKey("action_copy_markdown"),
       Hotkey: `${MOD}+Shift+C`,
       Icon: { ImageType: "emoji", ImageData: "📝" },
       Action: async (ctx) => {
         const safeTitle = title.replace(/[\[\]]/g, "")
-        await copyText(ctx, `[${safeTitle}](${url})`, L.copiedMarkdown)
+        await copyText(ctx, `[${safeTitle}](${url})`, "toast_copied_markdown")
       }
     }
   ]
@@ -330,16 +149,15 @@ function buildUrlMarkdownPreview(
 }
 
 function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number, triggerKeyword: string): Result {
-  const L = getLabels()
   const spaceTabs = snapshot.tabs.filter((t) => t.spaceUuid === space.uuid)
   const pinnedCount = spaceTabs.filter((t) => t.kind === "pinned").length
   const openCount = spaceTabs.filter((t) => t.kind === "open").length
 
   const tails: ResultTail[] = []
   if (space.isActive) {
-    tails.push({ Type: "text", Text: L.activeBadge, TextCategory: "success" })
+    tails.push({ Type: "text", Text: i18nKey("badge_active"), TextCategory: "success" })
   }
-  tails.push({ Type: "text", Text: L.tabsCount(spaceTabs.length) })
+  tails.push({ Type: "text", Text: formatTabsCount(spaceTabs.length) })
 
   const previewItems = spaceTabs.slice(0, 20).map((tab) => ({
     icon: faviconToWoxImage(tab.favicon),
@@ -348,7 +166,7 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
     tails: [
       {
         Type: "text" as const,
-        Text: tab.kind === "pinned" ? L.pinnedBadge : L.openTabBadge,
+        Text: tab.kind === "pinned" ? i18nKey("badge_pinned") : i18nKey("badge_open_tab"),
         TextCategory: tab.kind === "open" ? ("success" as const) : ("default" as const)
       }
     ]
@@ -358,12 +176,12 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
     items:
       previewItems.length > 0
         ? previewItems
-        : [{ title: L.spaceTabPreviewEmpty, subtitle: space.name, icon: ZEN_APP_ICON }]
+        : [{ title: i18nKey("space_preview_empty"), subtitle: space.name, icon: ZEN_APP_ICON }]
   }
 
-  const subParts: string[] = [L.emptySpaceSubtitle]
-  if (pinnedCount > 0) subParts.push(`${L.pinnedBadge}: ${pinnedCount}`)
-  if (openCount > 0) subParts.push(`${L.openTabBadge}: ${openCount}`)
+  const subParts: string[] = [t("space_subtitle")]
+  if (pinnedCount > 0) subParts.push(`${t("badge_pinned")}: ${pinnedCount}`)
+  if (openCount > 0) subParts.push(`${t("badge_open_tab")}: ${openCount}`)
 
   const prefix = triggerKeyword || "zen"
 
@@ -374,20 +192,20 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
     SubTitle: subParts.join(" · "),
     Icon: buildSpaceIcon(space),
     Score: score,
-    Group: L.groupSpaces,
+    Group: i18nKey("group_spaces"),
     GroupScore: 500,
     Tails: tails,
     Preview: {
       PreviewType: "list",
       PreviewData: JSON.stringify(previewData),
       PreviewTags: [
-        { Label: L.tabsCount(spaceTabs.length), Tooltip: "Tabs" },
-        ...(space.isActive ? [{ Label: L.activeBadge, Tooltip: "Status" }] : [])
+        { Label: formatTabsCount(spaceTabs.length), Tooltip: t("meta_tabs") },
+        ...(space.isActive ? [{ Label: t("badge_active"), Tooltip: t("meta_status") }] : [])
       ]
     },
     Actions: [
       {
-        Name: L.switchSpace,
+        Name: i18nKey("action_switch_space"),
         IsDefault: true,
         Icon: buildSpaceIcon(space),
         Action: async (ctx) => {
@@ -395,7 +213,7 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
         }
       },
       {
-        Name: L.newTabInSpace,
+        Name: i18nKey("action_new_tab_in_space"),
         Hotkey: `${MOD}+N`,
         Icon: ACTION_ICONS.newTab,
         Action: async (ctx) => {
@@ -403,7 +221,7 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
         }
       },
       {
-        Name: L.browseSpaceTabs,
+        Name: i18nKey("action_browse_space_tabs"),
         Hotkey: `${MOD}+Enter`,
         PreventHideAfterAction: true,
         Icon: ACTION_ICONS.search,
@@ -419,7 +237,6 @@ function buildSpaceResult(space: ZenSpace, snapshot: ZenSnapshot, score: number,
 }
 
 function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: number, triggerKeyword: string): Result {
-  const L = getLabels()
   const folderTabs = snapshot.tabs.filter((t) => t.folderId === folder.id)
   const space = folder.workspaceId ? snapshot.spaces.find((s) => s.uuid === folder.workspaceId) : undefined
   const prefix = triggerKeyword || "zen"
@@ -432,15 +249,15 @@ function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: numb
     }))
   }
 
-  const tails: ResultTail[] = [{ Type: "text", Text: L.folderBadge }]
+  const tails: ResultTail[] = [{ Type: "text", Text: i18nKey("badge_folder") }]
   if (space) {
     tails.push({ Type: "text", Text: space.name })
   }
-  tails.push({ Type: "text", Text: L.tabsCount(folderTabs.length) })
+  tails.push({ Type: "text", Text: formatTabsCount(folderTabs.length) })
 
   const actions: ResultAction[] = [
     {
-      Name: L.browseFolderTabs,
+      Name: i18nKey("action_browse_folder_tabs"),
       IsDefault: true,
       PreventHideAfterAction: true,
       Icon: ACTION_ICONS.search,
@@ -455,7 +272,7 @@ function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: numb
 
   if (folderTabs.length > 0) {
     actions.push({
-      Name: L.openAllInFolder(folderTabs.length),
+      Name: t("action_open_all_in_folder", { count: folderTabs.length }),
       Hotkey: `${MOD}+Enter`,
       Icon: ZEN_APP_ICON,
       Action: async (ctx) => {
@@ -470,7 +287,7 @@ function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: numb
 
   if (space) {
     actions.push({
-      Name: L.switchSpace,
+      Name: i18nKey("action_switch_space"),
       Icon: buildSpaceIcon(space),
       Action: async (ctx) => {
         await safeExecute(ctx, () => switchZenSpace(space.uuid, settings))
@@ -482,18 +299,18 @@ function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: numb
     Id: `zen-folder-${folder.id}`,
     IdentityKey: `zen-folder-${folder.id}`,
     Title: folder.path,
-    SubTitle: [space?.name, L.tabsCount(folderTabs.length)].filter(Boolean).join(" · "),
+    SubTitle: [space?.name, formatTabsCount(folderTabs.length)].filter(Boolean).join(" · "),
     Icon: buildFolderIcon(space?.themeColor),
     Score: score,
-    Group: L.groupEssentialsPinned,
+    Group: i18nKey("group_essentials_pinned"),
     GroupScore: 420,
     Tails: tails,
     Preview: {
       PreviewType: "list",
       PreviewData: JSON.stringify(previewData),
       PreviewTags: [
-        { Label: L.folderBadge },
-        ...(space ? [{ Label: space.name, Tooltip: "Space" }] : [])
+        { Label: t("badge_folder") },
+        ...(space ? [{ Label: space.name, Tooltip: t("filter_space") }] : [])
       ]
     },
     Actions: actions
@@ -501,15 +318,14 @@ function buildFolderResult(folder: ZenFolder, snapshot: ZenSnapshot, score: numb
 }
 
 function buildTabResult(tab: ZenTab, score: number): Result {
-  const L = getLabels()
   const tails: ResultTail[] = []
 
   if (tab.kind === "essential") {
-    tails.push({ Type: "text", Text: L.essentialBadge, TextCategory: "warning" })
+    tails.push({ Type: "text", Text: i18nKey("badge_essential"), TextCategory: "warning" })
   } else if (tab.kind === "pinned") {
-    tails.push({ Type: "text", Text: L.pinnedBadge })
+    tails.push({ Type: "text", Text: i18nKey("badge_pinned") })
   } else {
-    tails.push({ Type: "text", Text: L.openTabBadge, TextCategory: "success" })
+    tails.push({ Type: "text", Text: i18nKey("badge_open_tab"), TextCategory: "success" })
   }
 
   if (tab.folderPath) {
@@ -519,8 +335,11 @@ function buildTabResult(tab: ZenTab, score: number): Result {
     tails.push({ Type: "text", Text: tab.spaceName })
   }
 
-  const group = tab.kind === "open" ? L.groupOpenTabs : L.groupEssentialsPinned
+  const group = tab.kind === "open" ? i18nKey("group_open_tabs") : i18nKey("group_essentials_pinned")
   const groupScore = tab.kind === "open" ? 380 : 420
+
+  const tabKindLabel =
+    tab.kind === "essential" ? t("badge_essential") : tab.kind === "pinned" ? t("badge_pinned") : t("badge_open_tab")
 
   return {
     Id: `zen-tab-${tab.id}`,
@@ -533,18 +352,17 @@ function buildTabResult(tab: ZenTab, score: number): Result {
     GroupScore: groupScore,
     Tails: tails,
     Preview: buildUrlMarkdownPreview(tab.title, tab.url, [
-      { label: L.filterType, value: tab.kind === "essential" ? L.essentialBadge : tab.kind === "pinned" ? L.pinnedBadge : L.openTabBadge },
-      { label: L.filterSpace, value: tab.spaceName },
-      { label: L.folderBadge, value: tab.folderPath },
-      { label: isZh ? "最近访问" : "Last Accessed", value: formatRelativeTime(tab.lastAccessed) }
+      { label: t("filter_type"), value: tabKindLabel },
+      { label: t("filter_space"), value: tab.spaceName },
+      { label: t("badge_folder"), value: tab.folderPath },
+      { label: t("meta_last_accessed"), value: formatRelativeTime(tab.lastAccessed) }
     ]),
     Actions: buildUrlActions(tab.title, tab.url, tab.spaceUuid, tab.spaceName)
   }
 }
 
 function buildBookmarkResult(bm: ZenBookmark, score: number): Result {
-  const L = getLabels()
-  const tails: ResultTail[] = [{ Type: "text", Text: L.bookmarkBadge }]
+  const tails: ResultTail[] = [{ Type: "text", Text: i18nKey("badge_bookmark") }]
   if (bm.folderPath) {
     tails.push({ Type: "text", Text: bm.folderPath })
   }
@@ -559,22 +377,21 @@ function buildBookmarkResult(bm: ZenBookmark, score: number): Result {
     SubTitle: shortenUrl(bm.url),
     Icon: faviconToWoxImage(bm.favicon),
     Score: score,
-    Group: L.groupBookmarks,
+    Group: i18nKey("group_bookmarks"),
     GroupScore: 300,
     Tails: tails,
     Preview: buildUrlMarkdownPreview(bm.title, bm.url, [
-      { label: L.filterType, value: L.bookmarkBadge },
-      { label: L.folderBadge, value: bm.folderPath },
-      { label: L.filterSpace, value: bm.spaceName },
-      { label: isZh ? "访问次数" : "Visits", value: bm.visitCount > 0 ? String(bm.visitCount) : undefined }
+      { label: t("filter_type"), value: t("badge_bookmark") },
+      { label: t("badge_folder"), value: bm.folderPath },
+      { label: t("filter_space"), value: bm.spaceName },
+      { label: t("meta_visits"), value: bm.visitCount > 0 ? String(bm.visitCount) : undefined }
     ]),
     Actions: buildUrlActions(bm.title, bm.url, bm.spaceUuid, bm.spaceName)
   }
 }
 
 function buildHistoryResult(item: ZenHistoryItem, score: number): Result {
-  const L = getLabels()
-  const tails: ResultTail[] = [{ Type: "text", Text: L.historyBadge }]
+  const tails: ResultTail[] = [{ Type: "text", Text: i18nKey("badge_history") }]
   const rel = formatRelativeTime(item.lastVisitDate)
   if (rel) {
     tails.push({ Type: "text", Text: rel })
@@ -587,37 +404,37 @@ function buildHistoryResult(item: ZenHistoryItem, score: number): Result {
     SubTitle: shortenUrl(item.url),
     Icon: faviconToWoxImage(item.favicon),
     Score: score,
-    Group: L.groupHistory,
+    Group: i18nKey("group_history"),
     GroupScore: 220,
     Tails: tails,
     Preview: buildUrlMarkdownPreview(item.title, item.url, [
-      { label: L.filterType, value: L.historyBadge },
-      { label: isZh ? "访问次数" : "Visits", value: L.visitsCount(item.visitCount) },
-      { label: isZh ? "上次访问" : "Last Visit", value: rel }
+      { label: t("filter_type"), value: t("badge_history") },
+      { label: t("meta_visits"), value: t("meta_visits_count", { count: item.visitCount }) },
+      { label: t("meta_last_visit"), value: rel }
     ]),
     Actions: buildUrlActions(item.title, item.url)
   }
 }
 
 function buildQuickActionResults(searchTerm: string): Result[] {
-  const L = getLabels()
   const q = searchTerm.trim().toLowerCase()
 
-  const items: Array<{ keywords: string; result: Result }> = [
+  const items: Array<{ keywords: string; localizedTitle: string; result: Result }> = [
     {
-      keywords: "new tab nt 新建 标签",
+      keywords: "new tab nt 新建 标签 新しい 새 новая nova nueva",
+      localizedTitle: t("quick_new_tab"),
       result: {
         Id: "zen-action-new-tab",
         IdentityKey: "zen-action-new-tab",
-        Title: L.quickNewTab,
-        SubTitle: L.quickNewTabSub,
+        Title: i18nKey("quick_new_tab"),
+        SubTitle: i18nKey("quick_new_tab_sub"),
         Icon: ACTION_ICONS.newTab,
         Score: 150,
-        Group: L.groupQuickActions,
+        Group: i18nKey("group_quick_actions"),
         GroupScore: 600,
         Actions: [
           {
-            Name: L.quickNewTab,
+            Name: i18nKey("quick_new_tab"),
             IsDefault: true,
             Action: async (ctx) => {
               await safeExecute(ctx, () => openNewTabInZen(settings))
@@ -627,19 +444,20 @@ function buildQuickActionResults(searchTerm: string): Result[] {
       }
     },
     {
-      keywords: "new window nw 新建 窗口",
+      keywords: "new window nw 新建 窗口 ウィンドウ 창 окно janela ventana",
+      localizedTitle: t("quick_new_window"),
       result: {
         Id: "zen-action-new-window",
         IdentityKey: "zen-action-new-window",
-        Title: L.quickNewWindow,
-        SubTitle: L.quickNewWindowSub,
+        Title: i18nKey("quick_new_window"),
+        SubTitle: i18nKey("quick_new_window_sub"),
         Icon: ACTION_ICONS.newWindow,
         Score: 140,
-        Group: L.groupQuickActions,
+        Group: i18nKey("group_quick_actions"),
         GroupScore: 600,
         Actions: [
           {
-            Name: L.quickNewWindow,
+            Name: i18nKey("quick_new_window"),
             IsDefault: true,
             Action: async (ctx) => {
               await safeExecute(ctx, () => openNewWindowInZen(settings))
@@ -649,19 +467,20 @@ function buildQuickActionResults(searchTerm: string): Result[] {
       }
     },
     {
-      keywords: "private incognito window 隐私 无痕 窗口",
+      keywords: "private incognito window 隐私 无痕 プライベート 사생활 приватное privativa privada",
+      localizedTitle: t("quick_private_window"),
       result: {
         Id: "zen-action-private-window",
         IdentityKey: "zen-action-private-window",
-        Title: L.quickPrivateWindow,
-        SubTitle: L.quickPrivateWindowSub,
+        Title: i18nKey("quick_private_window"),
+        SubTitle: i18nKey("quick_private_window_sub"),
         Icon: ACTION_ICONS.privateWindow,
         Score: 135,
-        Group: L.groupQuickActions,
+        Group: i18nKey("group_quick_actions"),
         GroupScore: 600,
         Actions: [
           {
-            Name: L.quickPrivateWindow,
+            Name: i18nKey("quick_private_window"),
             IsDefault: true,
             Action: async (ctx) => {
               await safeExecute(ctx, () => openPrivateWindowInZen(settings))
@@ -671,19 +490,20 @@ function buildQuickActionResults(searchTerm: string): Result[] {
       }
     },
     {
-      keywords: "blank window 空白 窗口",
+      keywords: "blank window 空白 窗口 빈 пустое branco blanco",
+      localizedTitle: t("quick_blank_window"),
       result: {
         Id: "zen-action-blank-window",
         IdentityKey: "zen-action-blank-window",
-        Title: L.quickBlankWindow,
-        SubTitle: L.quickBlankWindowSub,
+        Title: i18nKey("quick_blank_window"),
+        SubTitle: i18nKey("quick_blank_window_sub"),
         Icon: ACTION_ICONS.newWindow,
         Score: 120,
-        Group: L.groupQuickActions,
+        Group: i18nKey("group_quick_actions"),
         GroupScore: 600,
         Actions: [
           {
-            Name: L.quickBlankWindow,
+            Name: i18nKey("quick_blank_window"),
             IsDefault: true,
             Action: async (ctx) => {
               await safeExecute(ctx, () => openBlankWindowInZen(settings))
@@ -693,19 +513,20 @@ function buildQuickActionResults(searchTerm: string): Result[] {
       }
     },
     {
-      keywords: "settings preferences config 设置 偏好",
+      keywords: "settings preferences config 设置 偏好 設定 설정 настройки configurações ajustes",
+      localizedTitle: t("quick_preferences"),
       result: {
         Id: "zen-action-preferences",
         IdentityKey: "zen-action-preferences",
-        Title: L.quickPreferences,
-        SubTitle: L.quickPreferencesSub,
+        Title: i18nKey("quick_preferences"),
+        SubTitle: i18nKey("quick_preferences_sub"),
         Icon: ACTION_ICONS.settings,
         Score: 115,
-        Group: L.groupQuickActions,
+        Group: i18nKey("group_quick_actions"),
         GroupScore: 600,
         Actions: [
           {
-            Name: L.quickPreferences,
+            Name: i18nKey("quick_preferences"),
             IsDefault: true,
             Action: async (ctx) => {
               await safeExecute(ctx, () => openZenPreferences(settings))
@@ -720,12 +541,11 @@ function buildQuickActionResults(searchTerm: string): Result[] {
     return items.map((i) => i.result)
   }
   return items
-    .filter((i) => i.keywords.includes(q) || i.result.Title.toLowerCase().includes(q))
+    .filter((i) => i.keywords.includes(q) || i.localizedTitle.toLowerCase().includes(q))
     .map((i) => i.result)
 }
 
 function buildSearchFallbackResults(searchText: string, profileDir: string | null, forceTop = false): Result[] {
-  const L = getLabels()
   const trimmed = searchText.trim()
   if (!trimmed) {
     return []
@@ -736,11 +556,11 @@ function buildSearchFallbackResults(searchText: string, profileDir: string | nul
   if (directUrl) {
     out.push({
       Id: `zen-open-url-${directUrl}`,
-      Title: L.quickOpenUrlTitle(shortenUrl(directUrl)),
-      SubTitle: L.quickOpenUrlSub,
+      Title: t("quick_open_url_title", { url: shortenUrl(directUrl) }),
+      SubTitle: i18nKey("quick_open_url_sub"),
       Icon: ZEN_APP_ICON,
       Score: forceTop ? 260 : 90,
-      Group: L.groupQuickActions,
+      Group: i18nKey("group_quick_actions"),
       GroupScore: forceTop ? 650 : 120,
       Actions: buildUrlActions(directUrl, directUrl)
     })
@@ -748,23 +568,21 @@ function buildSearchFallbackResults(searchText: string, profileDir: string | nul
 
   const { url: searchUrl, engineName } = buildZenSearchUrl(trimmed, profileDir, settings.searchUrlTemplate)
   const searchSub =
-    engineName === "Custom"
-      ? L.quickSearchSub
-      : isZh
-        ? `使用 Zen 默认搜索引擎（${engineName}）在新标签页中搜索`
-        : `Search in a new Zen tab using ${engineName}`
+    engineName === "Custom" ? i18nKey("quick_search_sub") : t("quick_search_sub_engine", { engine: engineName })
+
+  const searchTitle = t("quick_search_title", { query: trimmed })
 
   out.push({
     Id: `zen-web-search-${trimmed}`,
-    Title: L.quickSearchTitle(trimmed),
+    Title: searchTitle,
     SubTitle: searchSub,
     Icon: ACTION_ICONS.search,
     Score: forceTop ? 250 : 50,
-    Group: L.groupQuickActions,
+    Group: i18nKey("group_quick_actions"),
     GroupScore: forceTop ? 650 : 100,
     Actions: [
       {
-        Name: L.quickSearchTitle(trimmed),
+        Name: searchTitle,
         IsDefault: true,
         Icon: ACTION_ICONS.search,
         Action: async (ctx) => {
@@ -772,7 +590,7 @@ function buildSearchFallbackResults(searchText: string, profileDir: string | nul
         }
       },
       {
-        Name: L.openInBackground,
+        Name: i18nKey("action_open_in_background"),
         Hotkey: `${MOD}+Enter`,
         Icon: ACTION_ICONS.newTab,
         Action: async (ctx) => {
@@ -780,7 +598,7 @@ function buildSearchFallbackResults(searchText: string, profileDir: string | nul
         }
       },
       {
-        Name: L.openInPrivate,
+        Name: i18nKey("action_open_in_private"),
         Hotkey: `${MOD}+Shift+P`,
         Icon: ACTION_ICONS.privateWindow,
         Action: async (ctx) => {
@@ -794,24 +612,24 @@ function buildSearchFallbackResults(searchText: string, profileDir: string | nul
 }
 
 function buildRefinements(snapshot: ZenSnapshot): QueryRefinement[] {
-  const L = getLabels()
-  const pinCount = snapshot.tabs.filter((t) => t.kind === "essential" || t.kind === "pinned").length + snapshot.folders.length
-  const openCount = snapshot.tabs.filter((t) => t.kind === "open").length
+  const pinCount =
+    snapshot.tabs.filter((tab) => tab.kind === "essential" || tab.kind === "pinned").length + snapshot.folders.length
+  const openCount = snapshot.tabs.filter((tab) => tab.kind === "open").length
 
   const refinements: QueryRefinement[] = [
     {
       Id: "type",
-      Title: L.filterType,
+      Title: t("filter_type"),
       Type: "singleSelect",
       DefaultValue: ["all"],
       Hotkey: isMac ? "cmd+shift+t" : "ctrl+shift+t",
       Options: [
-        { Value: "all", Title: L.filterAll },
-        { Value: "space", Title: L.groupSpaces, Count: snapshot.spaces.length },
-        { Value: "pin", Title: L.groupEssentialsPinned, Count: pinCount },
-        { Value: "tab", Title: L.groupOpenTabs, Count: openCount },
-        { Value: "bookmark", Title: L.groupBookmarks, Count: snapshot.bookmarks.length },
-        { Value: "history", Title: L.groupHistory, Count: snapshot.history.length }
+        { Value: "all", Title: t("filter_all") },
+        { Value: "space", Title: t("group_spaces"), Count: snapshot.spaces.length },
+        { Value: "pin", Title: t("group_essentials_pinned"), Count: pinCount },
+        { Value: "tab", Title: t("group_open_tabs"), Count: openCount },
+        { Value: "bookmark", Title: t("group_bookmarks"), Count: snapshot.bookmarks.length },
+        { Value: "history", Title: t("group_history"), Count: snapshot.history.length }
       ]
     }
   ]
@@ -819,17 +637,17 @@ function buildRefinements(snapshot: ZenSnapshot): QueryRefinement[] {
   if (snapshot.spaces.length > 0) {
     refinements.push({
       Id: "space",
-      Title: L.filterSpace,
+      Title: t("filter_space"),
       Type: "singleSelect",
       DefaultValue: ["all"],
       Hotkey: isMac ? "cmd+shift+s" : "ctrl+shift+s",
       Options: [
-        { Value: "all", Title: L.filterAllSpaces },
+        { Value: "all", Title: t("filter_all_spaces") },
         ...snapshot.spaces.map((s) => ({
           Value: s.uuid,
           Title: s.name,
           Icon: buildSpaceIcon(s),
-          Count: snapshot.tabs.filter((t) => t.spaceUuid === s.uuid).length
+          Count: snapshot.tabs.filter((tab) => tab.spaceUuid === s.uuid).length
         }))
       ]
     })
@@ -862,15 +680,14 @@ function isZenActiveWindow(query: Query): boolean {
 
 async function loadSettings(ctx: Context): Promise<void> {
   if (!api) return
-  const [globalModeRaw, faviconsRaw, maxHistoryRaw, profilePath, exePath, searchUrlTemplate, descTranslation] =
+  const [globalModeRaw, faviconsRaw, maxHistoryRaw, profilePath, exePath, searchUrlTemplate] =
     await Promise.all([
       api.GetSetting(ctx, "globalSearchMode"),
       api.GetSetting(ctx, "includeFavicons"),
       api.GetSetting(ctx, "maxHistoryItems"),
       api.GetSetting(ctx, "profilePath"),
       api.GetSetting(ctx, "zenExecutablePath"),
-      api.GetSetting(ctx, "searchUrlTemplate"),
-      api.GetTranslation(ctx, "plugin_description")
+      api.GetSetting(ctx, "searchUrlTemplate")
     ])
 
   const parsedMode: GlobalSearchMode =
@@ -892,7 +709,7 @@ async function loadSettings(ctx: Context): Promise<void> {
     searchUrlTemplate: searchUrlTemplate?.trim() || ""
   }
 
-  isZh = /[\u4e00-\u9fff]/.test(descTranslation || "")
+  await syncActiveLanguage(ctx, api)
 }
 
 export const plugin: Plugin = {
@@ -947,7 +764,7 @@ export const plugin: Plugin = {
     }
   },
 
-  query: async (_ctx: Context, query: Query): Promise<QueryResponse> => {
+  query: async (ctx: Context, query: Query): Promise<QueryResponse> => {
     if (query.Type !== "input") {
       return { Results: [] }
     }
@@ -956,7 +773,7 @@ export const plugin: Plugin = {
     const command = (query.Command ?? "").trim().toLowerCase()
     const isGlobal = query.IsGlobalQuery()
 
-    // Global query gating (without `zen` keyword)
+    // Global query gating (without `zen` keyword) — check fast before IPC calls
     if (isGlobal) {
       if (settings.globalSearchMode === "off") {
         return { Results: [] }
@@ -973,6 +790,8 @@ export const plugin: Plugin = {
         return { Results: [] }
       }
 
+      await syncActiveLanguage(ctx, api)
+
       const hits = searchZenSnapshot(snapshot, searchText, {
         category: "all",
         limit: 8,
@@ -984,10 +803,11 @@ export const plugin: Plugin = {
       return { Results: results }
     }
 
-    // Explicit `zen` keyword queries
+    // Sync active Wox language dynamically so language changes take effect immediately
+    await syncActiveLanguage(ctx, api)
+
     const trigger = query.TriggerKeyword || "zen"
 
-    // Dedicated quick-action commands (`zen search`, `zen new`)
     if (command === "search") {
       if (!searchText) {
         return { Results: buildQuickActionResults("") }
@@ -1008,13 +828,12 @@ export const plugin: Plugin = {
 
     const snapshot = store.getSnapshot(settings)
     if (!snapshot.profileDir) {
-      const L = getLabels()
       return {
         Results: [
           {
             Id: "zen-no-profile",
-            Title: L.noProfileTitle,
-            SubTitle: L.noProfileSub,
+            Title: i18nKey("no_profile_title"),
+            SubTitle: i18nKey("no_profile_sub"),
             Icon: ZEN_APP_ICON,
             Score: 100
           },
@@ -1023,7 +842,6 @@ export const plugin: Plugin = {
       }
     }
 
-    // Map command or refinement chip to category
     let category: SearchCategory = "all"
     if (command === "space") category = "space"
     else if (command === "tab") category = "tab"
@@ -1050,9 +868,6 @@ export const plugin: Plugin = {
       .map((h) => hitToResult(h, snapshot, trigger))
       .filter((r): r is Result => r !== null)
 
-    // In default `zen` view:
-    // - Empty search: append top quick actions (New Tab, New Window, Private Window)
-    // - Non-empty search: append "Open URL" / "Search in Zen" fallback actions
     if (!command && category === "all" && (!spaceFilter || spaceFilter === "all")) {
       if (!searchText) {
         results.push(...buildQuickActionResults("").slice(0, 3))

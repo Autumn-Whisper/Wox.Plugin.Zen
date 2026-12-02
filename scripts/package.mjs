@@ -26,6 +26,7 @@ async function buildPlugin() {
 
   cpSync(join(ROOT, "plugin.json"), join(DIST, "plugin.json"))
   cpSync(join(ROOT, "images"), join(DIST, "images"), { recursive: true })
+  cpSync(join(ROOT, "lang"), join(DIST, "lang"), { recursive: true })
   console.log(`Built Wox plugin -> ${DIST}`)
 }
 
