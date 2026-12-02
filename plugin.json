@@ -1,0 +1,216 @@
+{
+  "Id": "7f3c9a2e-4b81-4e6a-9d54-c21f8e704b93",
+  "TriggerKeywords": [
+    "*",
+    "zen"
+  ],
+  "Commands": [
+    {
+      "Command": "space",
+      "Aliases": ["s", "sp", "spaces"],
+      "Description": "i18n:cmd_space_desc"
+    },
+    {
+      "Command": "tab",
+      "Aliases": ["t", "tabs"],
+      "Description": "i18n:cmd_tab_desc"
+    },
+    {
+      "Command": "pin",
+      "Aliases": ["p", "pinned", "essentials"],
+      "Description": "i18n:cmd_pin_desc"
+    },
+    {
+      "Command": "bm",
+      "Aliases": ["b", "bookmark", "bookmarks"],
+      "Description": "i18n:cmd_bm_desc"
+    },
+    {
+      "Command": "hist",
+      "Aliases": ["h", "history"],
+      "Description": "i18n:cmd_hist_desc"
+    },
+    {
+      "Command": "search",
+      "Aliases": ["q", "find"],
+      "Description": "i18n:cmd_search_desc"
+    },
+    {
+      "Command": "new",
+      "Aliases": ["n"],
+      "Description": "i18n:cmd_new_desc"
+    }
+  ],
+  "Name": "i18n:plugin_name",
+  "Description": "i18n:plugin_description",
+  "Author": "Autumn-Whisper",
+  "Version": "0.1.0",
+  "MinWoxVersion": "2.4.8",
+  "Runtime": "nodejs",
+  "Website": "https://github.com/Autumn-Whisper/Wox.Plugin.Zen",
+  "Entry": "index.js",
+  "Icon": "relative:images/app.png",
+  "SupportedOS": [
+    "darwin",
+    "windows",
+    "linux"
+  ],
+  "Features": [
+    {
+      "Name": "queryEnv",
+      "Params": {
+        "requireActiveWindowName": "true"
+      }
+    }
+  ],
+  "SettingDefinitions": [
+    {
+      "Type": "select",
+      "Value": {
+        "Key": "globalSearchMode",
+        "Label": "i18n:setting_global_mode_label",
+        "Suffix": "",
+        "DefaultValue": "always",
+        "Tooltip": "i18n:setting_global_mode_tooltip",
+        "Options": [
+          {
+            "Label": "i18n:setting_global_mode_always",
+            "Value": "always"
+          },
+          {
+            "Label": "i18n:setting_global_mode_zen_active",
+            "Value": "zen_active"
+          },
+          {
+            "Label": "i18n:setting_global_mode_off",
+            "Value": "off"
+          }
+        ],
+        "Validators": []
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": false
+    },
+    {
+      "Type": "checkbox",
+      "Value": {
+        "Key": "includeFavicons",
+        "Label": "i18n:setting_favicons_label",
+        "DefaultValue": "true",
+        "Tooltip": "i18n:setting_favicons_tooltip"
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": false
+    },
+    {
+      "Type": "textbox",
+      "Value": {
+        "Key": "maxHistoryItems",
+        "Label": "i18n:setting_max_history_label",
+        "Suffix": "",
+        "DefaultValue": "500",
+        "Tooltip": "i18n:setting_max_history_tooltip",
+        "MaxLines": 1,
+        "Validators": []
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": false
+    },
+    {
+      "Type": "textbox",
+      "Value": {
+        "Key": "profilePath",
+        "Label": "i18n:setting_profile_path_label",
+        "Suffix": "",
+        "DefaultValue": "",
+        "Tooltip": "i18n:setting_profile_path_tooltip",
+        "MaxLines": 1,
+        "Validators": []
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": true
+    },
+    {
+      "Type": "textbox",
+      "Value": {
+        "Key": "zenExecutablePath",
+        "Label": "i18n:setting_executable_path_label",
+        "Suffix": "",
+        "DefaultValue": "",
+        "Tooltip": "i18n:setting_executable_path_tooltip",
+        "MaxLines": 1,
+        "Validators": []
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": true
+    },
+    {
+      "Type": "textbox",
+      "Value": {
+        "Key": "searchUrlTemplate",
+        "Label": "i18n:setting_search_url_label",
+        "Suffix": "",
+        "DefaultValue": "",
+        "Tooltip": "i18n:setting_search_url_tooltip",
+        "MaxLines": 1,
+        "Validators": []
+      },
+      "DisabledInPlatforms": [],
+      "IsPlatformSpecific": false
+    }
+  ],
+  "I18n": {
+    "en_US": {
+      "plugin_name": "Zen Browser",
+      "plugin_description": "Search Zen Browser Spaces, Essentials, Pinned Tabs, Folders, Open Tabs, Bookmarks, and History",
+      "cmd_space_desc": "Switch Zen Spaces and browse their tabs",
+      "cmd_tab_desc": "Search open tabs in Zen Browser",
+      "cmd_pin_desc": "Search Zen Essentials, Pinned Tabs, and Folders",
+      "cmd_bm_desc": "Search Zen Browser bookmarks",
+      "cmd_hist_desc": "Search Zen Browser browsing history",
+      "cmd_search_desc": "Search directly with Zen's default search engine",
+      "cmd_new_desc": "Quick actions (New Tab, New Window, Private Window, Settings)",
+      "setting_global_mode_label": "Global Search Mode",
+      "setting_global_mode_tooltip": "Controls when Zen results appear without typing the 'zen' keyword",
+      "setting_global_mode_always": "Always (when query has 2+ chars)",
+      "setting_global_mode_zen_active": "Only when Zen is active",
+      "setting_global_mode_off": "Off (only via 'zen' keyword)",
+      "setting_favicons_label": "Load Website Favicons",
+      "setting_favicons_tooltip": "Display website favicons from Zen session data and favicons.sqlite",
+      "setting_max_history_label": "Max History Entries",
+      "setting_max_history_tooltip": "Maximum number of browsing history entries indexed from places.sqlite (default: 500)",
+      "setting_profile_path_label": "Custom Profile Directory",
+      "setting_profile_path_tooltip": "Optional override for Zen profile directory. Leave blank to auto-detect default profile.",
+      "setting_executable_path_label": "Custom Zen Executable",
+      "setting_executable_path_tooltip": "Optional override for Zen Browser executable path. Leave blank to auto-detect.",
+      "setting_search_url_label": "Custom Search URL Template",
+      "setting_search_url_tooltip": "Optional search URL using {query}, e.g. https://www.google.com/search?q={query}. Leave blank to use Zen's default search engine."
+    },
+    "zh_CN": {
+      "plugin_name": "Zen Browser",
+      "plugin_description": "搜索 Zen 浏览器的 Spaces、Essentials、固定标签、文件夹、打开的标签页、书签与历史记录",
+      "cmd_space_desc": "切换 Zen Space 并浏览其中的标签页",
+      "cmd_tab_desc": "搜索 Zen 当前打开的标签页",
+      "cmd_pin_desc": "搜索 Zen 的 Essentials、固定标签和文件夹",
+      "cmd_bm_desc": "搜索 Zen 浏览器书签",
+      "cmd_hist_desc": "搜索 Zen 浏览器历史记录",
+      "cmd_search_desc": "直接用 Zen 默认搜索引擎搜索",
+      "cmd_new_desc": "快捷操作（新建标签页 / 新窗口 / 隐私窗口 / 设置）",
+      "setting_global_mode_label": "全局搜索模式",
+      "setting_global_mode_tooltip": "控制在不输入 zen 触发词时，何时展示 Zen 搜索结果",
+      "setting_global_mode_always": "始终启用（输入满 2 个字符时）",
+      "setting_global_mode_zen_active": "仅在 Zen 为当前窗口时",
+      "setting_global_mode_off": "关闭（仅通过 zen 触发词调用）",
+      "setting_favicons_label": "加载网站图标（Favicon）",
+      "setting_favicons_tooltip": "从 Zen 会话数据与 favicons.sqlite 加载站点图标",
+      "setting_max_history_label": "历史记录索引上限",
+      "setting_max_history_tooltip": "从 places.sqlite 加载的历史记录最大条数（默认 500）",
+      "setting_profile_path_label": "自定义 Profile 目录",
+      "setting_profile_path_tooltip": "留空则自动检测 Zen 默认 Profile 目录",
+      "setting_executable_path_label": "自定义 Zen 可执行文件路径",
+      "setting_executable_path_tooltip": "留空则自动检测本机 Zen Browser 路径",
+      "setting_search_url_label": "自定义搜索 URL 模板",
+      "setting_search_url_tooltip": "可选，用 {query} 占位（如 https://www.google.com/search?q={query}）。留空则自动读取 Zen 默认搜索引擎。"
+    }
+  }
+}

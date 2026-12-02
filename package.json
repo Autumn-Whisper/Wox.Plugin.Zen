@@ -1,0 +1,32 @@
+{
+  "name": "wox-plugin-zen",
+  "version": "0.1.0",
+  "description": "Wox plugin for Zen Browser — search Spaces, Essentials, Pinned Tabs, Folders, Open Tabs, Bookmarks, History, and quick actions.",
+  "author": "Autumn-Whisper",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Autumn-Whisper/Wox.Plugin.Zen.git"
+  },
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/package.mjs build",
+    "package": "node scripts/package.mjs package",
+    "install:wox": "node scripts/package.mjs install",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@wox-launcher/wox-plugin": "^0.0.152"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.0"
+  }
+}
